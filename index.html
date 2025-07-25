@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Rally OS Redirect</title>
+  <style>
+    body { font-family: system-ui, sans-serif; text-align: center; padding: 20px; }
+    .hidden { display: none; }
+    button {
+      margin-top: 10px;
+      padding: 10px 16px;
+      background: #28a745;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    code { word-wrap: break-word; display: block; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <h1>Opening Rally OS…</h1>
+  <p>If the app doesn’t open automatically, tap the button below or copy the link.</p>
+
+  <button id="openBtn" class="hidden">Open App</button>
+  <code id="deeplink"></code>
+  <button id="copyBtn" class="hidden">Copy Link</button>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get('token') || '';
+      const email = params.get('email') || '';
+      const redirect = params.get('redirect') || '';
+      const clubId = params.get('clubId') || '';
+
+      const deepLink = `pongverse://verify-email?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}&redirect=${encodeURIComponent(redirect)}&clubId=${encodeURIComponent(clubId)}`;
+
+      const openBtn = document.getElementById('openBtn');
+      const copyBtn = document.getElementById('copyBtn');
+      const deeplinkCode = document.getElementById('deeplink');
+      deeplinkCode.textContent = deepLink;
+
+      function tryOpen() {
+        window.location.href = deepLink;
+        setTimeout(() => {
+          openBtn.classList.remove('hidden');
+          copyBtn.classList.remove('hidden');
+        }, 1500);
+      }
+
+      openBtn.addEventListener('click', () => window.location.href = deepLink);
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(deepLink);
+          alert('Link copied to clipboard!');
+        } catch (err) {
+          alert('Copy failed. Please copy manually.');
+        }
+      });
+
+      tryOpen();
+    })();
+  </script>
+</body>
+</html>
