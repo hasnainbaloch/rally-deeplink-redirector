@@ -11,12 +11,12 @@
   <style>
     :root {
       --primary-bg: #1e1e1e;
-      --secondary-bg: #2d3748; /* slate background */
+      --secondary-bg: #2d3748;
       --accent: #ffffff;
       --text-primary: #ffffff;
       --text-secondary: #d1d5db;
       --border-color: #4a5568;
-      --highlight: #ffffff; /* Changed from blue to white */
+      --highlight: #ffffff;
       --font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
     
@@ -42,7 +42,7 @@
       margin-top: 15px;
       margin-right: 10px;
       padding: 14px 28px;
-      background: var(--primary-bg); /* Dark background */
+      background: var(--primary-bg);
       color: var(--highlight);
       border: 2px solid var(--highlight);
       border-radius: 8px;
@@ -244,13 +244,6 @@
       display: inline-block;
     }
     
-    .sports-icon {
-      width: 80px;
-      height: 80px;
-      margin-bottom: 20px;
-      animation: bounce 2s infinite;
-    }
-    
     @keyframes bounce {
       0%, 100% { transform: translateY(0); }
       50% { transform: translateY(-20px); }
@@ -278,7 +271,7 @@
       font-weight: 500;
     }
     
-    /* Pattern overlay for sports theme */
+    /* Pattern overlay */
     .pattern-overlay {
       position: fixed;
       top: 0;
@@ -288,23 +281,6 @@
       background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.05' fill-rule='evenodd'%3E%3Ccircle cx='3' cy='3' r='3'/%3E%3Ccircle cx='13' cy='13' r='3'/%3E%3C/g%3E%3C/svg%3E");
       pointer-events: none;
       z-index: -1;
-    }
-    
-    /* Loading spinner */
-    .spinner {
-      display: inline-block;
-      width: 24px;
-      height: 24px;
-      border: 3px solid rgba(255,255,255,.3);
-      border-radius: 50%;
-      border-top-color: var(--accent);
-      animation: spin 1s ease-in-out infinite;
-      margin-left: 10px;
-      vertical-align: middle;
-    }
-    
-    @keyframes spin {
-      to { transform: rotate(360deg); }
     }
     
     /* Deep link display */
@@ -347,22 +323,18 @@
       </div>
     </div>
     <div class="welcome-message" id="welcomeMessage">
-      <div class="welcome-icon">
-        <svg xmlns="http://www.w3.org/2000/svg" width="124" height="124" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-mail-check-icon lucide-mail-check">
-          <path d="M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8"/>
-          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-          <path d="m16 19 2 2 4-4"/>
-        </svg>
+      <div class="welcome-icon" id="welcomeIcon">
+        <!-- Icon will be inserted by JavaScript -->
       </div>
-      <h2 class="welcome-title">Welcome to Rally OS!</h2>
-      <p class="welcome-text">We're excited to have you join our sports club. Launching app automatically...</p>
+      <h2 class="welcome-title" id="welcomeTitle">Welcome to Rally OS!</h2>
+      <p class="welcome-text" id="welcomeSubtitle">Launching app automatically...</p>
     </div>
   </div>
   
   <!-- Main Content -->
   <div class="container content" id="mainContent">
-    <h1>Opening Rally OS</h1>
-    <p>Redirecting you to the app automatically...</p>
+    <h1 id="mainTitle">Opening Rally OS</h1>
+    <p id="mainSubtitle">Redirecting you to the app automatically...</p>
     <div class="redirect-message" id="redirectMessage">
       Opening in <span id="countdown" class="countdown">3</span> seconds...
     </div>
@@ -397,7 +369,51 @@
       const email = params.get('email') || '';
       const redirect = params.get('redirect') || '';
       const clubId = params.get('clubId') || '';
-      const deepLink = `pongverse://verify-email?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}&redirect=${encodeURIComponent(redirect)}&clubId=${encodeURIComponent(clubId)}`;
+      
+      // 🆕 DETECT TYPE: Check URL path to determine if this is verify-email or reset-password
+      const path = window.location.pathname;
+      const isResetPassword = path.includes('reset-password');
+      const isVerifyEmail = path.includes('verify-email');
+      
+      // 🆕 BUILD APPROPRIATE DEEP LINK based on type
+      let deepLink;
+      let pageConfig;
+      
+      if (isResetPassword) {
+        // Password Reset Flow
+        deepLink = `pongverse://reset-password?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}`;
+        pageConfig = {
+          welcomeTitle: 'Reset Your Password',
+          welcomeSubtitle: 'We\'re redirecting you to securely reset your password...',
+          mainTitle: 'Opening Password Reset',
+          mainSubtitle: 'Redirecting you to create a new password...',
+          iconSVG: `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>`
+        };
+      } else {
+        // Email Verification Flow (default)
+        deepLink = `pongverse://verify-email?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}&redirect=${encodeURIComponent(redirect)}&clubId=${encodeURIComponent(clubId)}`;
+        pageConfig = {
+          welcomeTitle: 'Welcome to Rally OS!',
+          welcomeSubtitle: 'We\'re excited to have you join our sports club. Launching app automatically...',
+          mainTitle: 'Opening Rally OS',
+          mainSubtitle: 'Redirecting you to the app automatically...',
+          iconSVG: `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8"/>
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+            <path d="m16 19 2 2 4-4"/>
+          </svg>`
+        };
+      }
+      
+      // 🆕 UPDATE PAGE CONTENT based on type
+      document.getElementById('welcomeTitle').textContent = pageConfig.welcomeTitle;
+      document.getElementById('welcomeSubtitle').textContent = pageConfig.welcomeSubtitle;
+      document.getElementById('mainTitle').textContent = pageConfig.mainTitle;
+      document.getElementById('mainSubtitle').textContent = pageConfig.mainSubtitle;
+      document.getElementById('welcomeIcon').innerHTML = pageConfig.iconSVG;
       
       // Elements
       const openBtn = document.getElementById('openBtn');
@@ -575,10 +591,10 @@
       function showCopySuccess(success) {
         if (success) {
           copyStatus.textContent = "Link copied!";
-          copyStatus.style.color = "#ffffff"; // White
+          copyStatus.style.color = "#ffffff";
         } else {
           copyStatus.textContent = "Please select and copy the link manually";
-          copyStatus.style.color = "#f56565"; // Red
+          copyStatus.style.color = "#f56565";
         }
         
         copyStatus.classList.add('show');
