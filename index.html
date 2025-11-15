@@ -1,4 +1,8 @@
-<!doctype html>
+nd email
+Update backend email template to use web URL
+Mobile app already has the handler we just created at app/(auth)/reset-password.tsx
+This gives you zero additional infrastructure while maintaining consistency with your signup flow! 🎯
+here is app code so what need to change here <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -398,6 +402,335 @@
       const redirect = params.get('redirect') || '';
       const clubId = params.get('clubId') || '';
       const deepLink = `pongverse://verify-email?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}&redirect=${encodeURIComponent(redirect)}&clubId=${encodeURIComponent(clubId)}`;
+      
+      // Elements
+      const openBtn = document.getElementById('openBtn');
+      const copyBtn = document.getElementById('copyBtn');
+      const deeplinkCode = document.getElementById('deeplink');
+      const copyStatus = document.getElementById('copyStatus');
+      const animationContainer = document.getElementById('animationContainer');
+      const zipperLeft = document.getElementById('zipperLeft');
+      const zipperRight = document.getElementById('zipperRight');
+      const zipperHandle = document.getElementById('zipperHandle');
+      const welcomeMessage = document.getElementById('welcomeMessage');
+      const mainContent = document.getElementById('mainContent');
+      const countdownEl = document.getElementById('countdown');
+      const manualInstructions = document.getElementById('manualInstructions');
+      const appLaunchFrames = document.getElementById('appLaunchFrames');
+      
+      deeplinkCode.textContent = deepLink;
+      
+      // Track if app was launched
+      let appLaunchAttempts = 0;
+      let appLaunched = false;
+      
+      // Multiple app opening techniques
+      function launchApp() {
+        // Method 1: Direct location change
+        window.location.href = deepLink;
+        
+        // Method 2: Create and trigger hidden iframe
+        const iframe = document.createElement('iframe');
+        iframe.style.display = 'none';
+        iframe.src = deepLink;
+        appLaunchFrames.appendChild(iframe);
+        
+        // Method 3: Create and click a hidden link
+        const link = document.createElement('a');
+        link.href = deepLink;
+        link.style.display = 'none';
+        link.setAttribute('target', '_blank');
+        document.body.appendChild(link);
+        link.click();
+        setTimeout(() => {
+          document.body.removeChild(link);
+        }, 100);
+        
+        // Method 4: Use window.open
+        setTimeout(() => {
+          window.open(deepLink, '_blank');
+        }, 200);
+        
+        appLaunchAttempts++;
+      }
+      
+      // Check if we're still on the page after app launch attempts
+      function checkAppLaunched() {
+        if (document.visibilityState === 'visible' && !appLaunched) {
+          // If still visible, app probably didn't launch
+          if (appLaunchAttempts < 3) {
+            // Try again with a different method
+            launchApp();
+            setTimeout(checkAppLaunched, 1000);
+          } else {
+            // After multiple attempts, show manual options
+            setTimeout(() => {
+              manualInstructions.classList.remove('hidden');
+            }, 1000);
+          }
+        } else {
+          appLaunched = true;
+        }
+      }
+      
+      // Listen for visibility changes to detect app switch
+      document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'hidden') {
+          appLaunched = true;
+        }
+      });
+      
+      // Start countdown timer
+      function startCountdown() {
+        let count = 3;
+        countdownEl.textContent = count;
+        
+        const interval = setInterval(() => {
+          count--;
+          if (count <= 0) {
+            clearInterval(interval);
+            countdownEl.textContent = "0";
+          } else {
+            countdownEl.textContent = count;
+          }
+        }, 1000);
+      }
+      
+      // Show animation and then launch app
+      setTimeout(() => {
+        zipperHandle.style.transform = 'translate(-50%, 120vh)';
+        zipperLeft.style.transform = 'translateX(-100%)';
+        zipperRight.style.transform = 'translateX(100%)';
+        
+        setTimeout(() => {
+          welcomeMessage.style.opacity = '1';
+          
+          // First app launch attempt during animation
+          launchApp();
+          
+          setTimeout(() => {
+            zipperHandle.style.opacity = '0';
+            
+            setTimeout(() => {
+              animationContainer.style.display = 'none';
+              mainContent.classList.add('show');
+              
+              // Second app launch attempt after animation
+              launchApp();
+              startCountdown();
+              
+              // Check if app launched after a delay
+              setTimeout(checkAppLaunched, 1000);
+            }, 1000);
+          }, 1500);
+        }, 1500);
+      }, 500);
+      
+      // Button click handlers
+      openBtn.addEventListener('click', launchApp);
+      
+      // Copy functionality
+      copyBtn.addEventListener('click', () => {
+        // Fallback copy method that works in all browsers
+        const copyText = function(text) {
+          // Create a temporary textarea element
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          
+          // Make the textarea invisible but part of the document
+          textarea.style.position = 'fixed';
+          textarea.style.opacity = '0';
+          document.body.appendChild(textarea);
+          
+          // Select and copy the text
+          textarea.select();
+          let success = false;
+          
+          try {
+            // Execute copy command
+            success = document.execCommand('copy');
+          } catch (err) {
+            success = false;
+          }
+          
+          // Remove the temporary element
+          document.body.removeChild(textarea);
+          return success;
+        };
+        
+        // Try modern clipboard API first
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(deepLink)
+            .then(() => {
+              showCopySuccess(true);
+            })
+            .catch(() => {
+              // If modern API fails, try fallback
+              const success = copyText(deepLink);
+              showCopySuccess(success);
+            });
+        } else {
+          // Use fallback for browsers without clipboard API
+          const success = copyText(deepLink);
+          showCopySuccess(success);
+        }
+      });
+      
+      function showCopySuccess(success) {
+        if (success) {
+          copyStatus.textContent = "Link copied!";
+          copyStatus.style.color = "#ffffff"; // White
+        } else {
+          copyStatus.textContent = "Please select and copy the link manually";
+          copyStatus.style.color = "#f56565"; // Red
+        }
+        
+        copyStatus.classList.add('show');
+        setTimeout(() => {
+          copyStatus.classList.remove('show');
+        }, 3000);
+      }
+      
+      // If user interacts with page, show manual options
+      document.addEventListener('click', function() {
+        if (appLaunchAttempts >= 2) {
+          manualInstructions.classList.remove('hidden');
+        }
+      });
+      
+      // Try to open app again when user returns to this page
+      window.addEventListener('focus', function() {
+        if (appLaunchAttempts >= 2 && !appLaunched) {
+          launchApp();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
+Session limit reached ∙ resets 9pm
+resume
+Perfect! Here's exactly what you need to change in your web app HTML to support both email verification AND password reset:
+Updated Web App Code:
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Rally OS Redirect</title>
+  <!-- Import Plus Jakarta Sans font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ... ALL YOUR EXISTING STYLES - NO CHANGES NEEDED ... */
+  </style>
+</head>
+<body>
+  <!-- Pattern Overlay -->
+  <div class="pattern-overlay"></div>
+  
+  <!-- Zipper Animation -->
+  <div class="animation-container" id="animationContainer">
+    <div class="zipper">
+      <div class="zipper-left" id="zipperLeft"></div>
+      <div class="zipper-right" id="zipperRight"></div>
+      <div class="zipper-handle" id="zipperHandle">
+        <span>↓</span>
+      </div>
+    </div>
+    <div class="welcome-message" id="welcomeMessage">
+      <div class="welcome-icon" id="welcomeIcon">
+        <!-- Icon will be inserted by JavaScript -->
+      </div>
+      <h2 class="welcome-title" id="welcomeTitle">Welcome to Rally OS!</h2>
+      <p class="welcome-text" id="welcomeSubtitle">Launching app automatically...</p>
+    </div>
+  </div>
+  
+  <!-- Main Content -->
+  <div class="container content" id="mainContent">
+    <h1 id="mainTitle">Opening Rally OS</h1>
+    <p id="mainSubtitle">Redirecting you to the app automatically...</p>
+    <div class="redirect-message" id="redirectMessage">
+      Opening in <span id="countdown" class="countdown">3</span> seconds...
+    </div>
+    
+    <div class="button-group">
+      <button id="openBtn" class="btn-primary">Open App</button>
+      <button id="copyBtn" class="btn-outline">Copy Link</button>
+    </div>
+    
+    <div class="deeplink-container">
+      <code id="deeplink"></code>
+      <p id="copyStatus">Link copied!</p>
+    </div>
+    
+    <div id="manualInstructions" class="hidden">
+      <p>Having trouble? Try this:</p>
+      <ol>
+        <li>Copy the link above</li>
+        <li>Open your app manually</li>
+        <li>Paste the link when prompted</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- Invisible iframes for app launching -->
+  <div id="appLaunchFrames"></div>
+  
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get('token') || '';
+      const email = params.get('email') || '';
+      const redirect = params.get('redirect') || '';
+      const clubId = params.get('clubId') || '';
+      
+      // 🆕 DETECT TYPE: Check URL path to determine if this is verify-email or reset-password
+      const path = window.location.pathname;
+      const isResetPassword = path.includes('reset-password');
+      const isVerifyEmail = path.includes('verify-email');
+      
+      // 🆕 BUILD APPROPRIATE DEEP LINK based on type
+      let deepLink;
+      let pageConfig;
+      
+      if (isResetPassword) {
+        // Password Reset Flow
+        deepLink = `pongverse://reset-password?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}`;
+        pageConfig = {
+          welcomeTitle: 'Reset Your Password',
+          welcomeSubtitle: 'We\'re redirecting you to securely reset your password...',
+          mainTitle: 'Opening Password Reset',
+          mainSubtitle: 'Redirecting you to create a new password...',
+          iconSVG: `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>`
+        };
+      } else {
+        // Email Verification Flow (default)
+        deepLink = `pongverse://verify-email?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}&redirect=${encodeURIComponent(redirect)}&clubId=${encodeURIComponent(clubId)}`;
+        pageConfig = {
+          welcomeTitle: 'Welcome to Rally OS!',
+          welcomeSubtitle: 'We\'re excited to have you join our sports club. Launching app automatically...',
+          mainTitle: 'Opening Rally OS',
+          mainSubtitle: 'Redirecting you to the app automatically...',
+          iconSVG: `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8"/>
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+            <path d="m16 19 2 2 4-4"/>
+          </svg>`
+        };
+      }
+      
+      // 🆕 UPDATE PAGE CONTENT based on type
+      document.getElementById('welcomeTitle').textContent = pageConfig.welcomeTitle;
+      document.getElementById('welcomeSubtitle').textContent = pageConfig.welcomeSubtitle;
+      document.getElementById('mainTitle').textContent = pageConfig.mainTitle;
+      document.getElementById('mainSubtitle').textContent = pageConfig.mainSubtitle;
+      document.getElementById('welcomeIcon').innerHTML = pageConfig.iconSVG;
       
       // Elements
       const openBtn = document.getElementById('openBtn');
